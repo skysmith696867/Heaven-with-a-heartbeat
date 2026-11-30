@@ -27,3 +27,12 @@ test("invitation content remains live and all original controls remain present",
  assert.match(page,/<ConstellationMap \/>/);
  assert.match(page,/<CelestialGarden /);
 });
+
+test("compact silver invitation uses document sky and responsive frame widths",async()=>{
+ const css=await read("app/heartbeat-scroll.css");
+ assert.match(css,/is-unfurled\{width:min\(500px/);
+ assert.match(css,/is-unfurled\{width:78vw/);
+ assert.match(css,/background-attachment:scroll/);
+ assert.match(css,/is-unfurled\) \.constellation-map\{background:none\}/);
+ assert.match(css,/min-height:44px/);
+});
