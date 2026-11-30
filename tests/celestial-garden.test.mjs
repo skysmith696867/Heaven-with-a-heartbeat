@@ -7,9 +7,16 @@ const source = async path => (await read(path)).toString("utf8");
 test("approved lilies independently bloom and reverse; vines tighten and relax", async () => {
   const component = await source("components/celestial-garden.tsx");
   const css = await source("app/celestial-garden.css");
-  for (const period of [13,17,19,15]) assert.match(component, new RegExp("period: " + period));
+  assert.match(component,/LILY_LAST_FRAME = 24/);
+  assert.match(component,/LILY_FRAME_MS = 90/);
+  assert.match(component,/function Lily\(/);
+  assert.match(component,/onClick=\{toggleLily\}/);
+  assert.match(component,/targetFrame.current === LILY_LAST_FRAME \? 0 : LILY_LAST_FRAME/);
+  assert.match(component,/currentFrame.current = target/);
+  assert.match(component,/setFrame\(target\)/);
   assert.match(css, /approved-bright-green-lily-frames\.png/);
-  assert.match(css, /35%,68%\{background-position:100% 0\}92%,100%\{background-position:0 0\}/);
+  assert.match(css,/var\(--lily-frame,0%\) 0\/2500% 100%/);
+  assert.doesNotMatch(css,/@keyframes garden-bloom/);
   assert.match(css, /approved-vine-tile\.png/);
   for (const side of ["left","right","top","bottom"]) assert.match(css,new RegExp("\\.is-tightened \\.garden-vine-"+side));
 });

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 const flowers = [
-  { x: 10, y: 9, delay: -2, period: 13 },
-  { x: 90, y: 12, delay: -7, period: 17 },
-  { x: 10, y: 88, delay: -11, period: 19 },
-  { x: 90, y: 88, delay: -4, period: 15 },
+  { x: 10, y: 9 },
+  { x: 90, y: 12 },
+  { x: 10, y: 88 },
+  { x: 90, y: 88 },
 ];
 type VineSide = "left" | "right" | "top" | "bottom";
 type Perch = { side: VineSide; along: number; mobileAlong: number };
@@ -21,6 +21,65 @@ const styleAt = (x: number, y: number) => ({ left: x + "%", top: y + "%" });
 const SEED_COUNT = 24;
 const SEED_RECOVERY_MS = 2900;
 
+const LILY_LAST_FRAME = 24;
+const LILY_FRAME_MS = 90;
+
+function Lily({ x, y, index }: { x: number; y: number; index: number }) {
+  const [frame, setFrame] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const currentFrame = useRef(0);
+  const targetFrame = useRef(0);
+  const animation = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (animation.current !== null) window.cancelAnimationFrame(animation.current);
+  }, []);
+
+  function toggleLily() {
+    const target = targetFrame.current === LILY_LAST_FRAME ? 0 : LILY_LAST_FRAME;
+    targetFrame.current = target;
+    setExpanded(target === LILY_LAST_FRAME);
+    if (animation.current !== null) window.cancelAnimationFrame(animation.current);
+    animation.current = null;
+    const from = currentFrame.current;
+    const distance = Math.abs(target - from);
+    if (distance === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      currentFrame.current = target;
+      setFrame(target);
+      setMoving(false);
+      return;
+    }
+    setMoving(true);
+    const start = performance.now();
+    const direction = Math.sign(target - from);
+    const tick = (now: number) => {
+      const elapsed = Math.max(0, now - start);
+      const steps = Math.min(distance, Math.floor(elapsed / LILY_FRAME_MS));
+      const next = from + direction * steps;
+      if (next !== currentFrame.current) {
+        currentFrame.current = next;
+        setFrame(next);
+      }
+      if (steps < distance) {
+        animation.current = window.requestAnimationFrame(tick);
+      } else {
+        // Explicitly hold the exact terminal sprite, rather than restarting.
+        currentFrame.current = target;
+        setFrame(target);
+        setMoving(false);
+        animation.current = null;
+      }
+    };
+    animation.current = window.requestAnimationFrame(tick);
+  }
+
+  return <button type="button"
+    className={"garden-lily garden-lily-" + index + (index === 1 || index === 2 ? " garden-desktop-only" : "")}
+    style={styleAt(x,y)} aria-label={"Tiger lily " + (index + 1) + (expanded ? ": close bloom" : ": bloom")}
+    aria-pressed={expanded} data-frame={frame} data-moving={moving} onClick={toggleLily}>
+    <span className="garden-lily-art" style={{ "--lily-frame": (frame / LILY_LAST_FRAME * 100) + "%" } as CSSProperties} aria-hidden="true" />
+  </button>;
+}
 function SeedGlyph({ angle = 0 }: { angle?: number }) {
   return <svg viewBox="0 0 24 32" aria-hidden="true" style={{ transform: "rotate(" + angle + "deg)" }}>
     <path d="M12 14 Q13 23 10 30" stroke="#e3c58d" strokeWidth=".8" fill="none" />
@@ -90,11 +149,12 @@ export function CelestialGarden({ tightened = false }: { tightened?: boolean }) 
     <div className="garden-decoration" aria-hidden="true">
     <div className="garden-vine garden-vine-left" aria-hidden="true" /><div className="garden-vine garden-vine-right" aria-hidden="true" />
     <div className="garden-vine garden-vine-top" aria-hidden="true" /><div className="garden-vine garden-vine-bottom" aria-hidden="true" />
-    {flowers.map(({ x,y,delay,period }, i) => <span key={i} aria-hidden="true" className={"garden-lily garden-lily-"+i + (i === 1 || i === 2 ? " garden-desktop-only" : "")} style={{ ...styleAt(x,y), "--bloom-delay": delay+"s", "--bloom-period": period+"s" } as CSSProperties} />)}
+
     </div>
     <div className="garden-interactions">
     <Dandelion x={14} y={65} /><Dandelion x={85} y={32} />
     {butterflyPerches.map((_,index) => <Butterfly key={index} index={index} />)}
+    {flowers.map(({ x,y }, index) => <Lily key={index} x={x} y={y} index={index} />)}
     </div>
   </div>;
 }

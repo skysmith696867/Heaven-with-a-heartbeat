@@ -12,8 +12,11 @@
 .is-tightened .garden-vine-bottom{transform:translate(-50%,calc(50vh - 100% - var(--vine-edge-inset))) rotate(180deg) scaleX(.94)}
 .is-tightened .garden-vine-left{transform:translate(-50%,-50%) translateX(calc(-50vw + var(--vine-side-inset))) rotate(90deg) scaleX(.92)}
 .is-tightened .garden-vine-right{transform:translate(-50%,-50%) translateX(calc(50vw - var(--vine-side-inset))) rotate(-90deg) scaleX(.92)}
-.garden-lily{position:absolute;width:clamp(70px,10vw,142px);aspect-ratio:256/251;background:url('/garden/approved-bright-green-lily-frames.png') 0 0/2500% 100% no-repeat;transform:translate(-50%,-50%);animation:garden-bloom var(--bloom-period) var(--bloom-delay) steps(24,end) infinite;filter:drop-shadow(0 0 7px #ffc2dc8a)}
-@keyframes garden-bloom{0%,12%{background-position:0 0}35%,68%{background-position:100% 0}92%,100%{background-position:0 0}}
+/* An independent, keyboard/touch-accessible target; the untouched sprite is
+   aligned to integer frames and remains at the last selected endpoint. */
+.garden-lily{position:absolute;transform:translate(-50%,-50%);width:56px;height:56px;border:0;padding:0;background:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.garden-lily-art{position:absolute;left:50%;top:50%;width:clamp(70px,10vw,142px);aspect-ratio:256/251;transform:translate(-50%,-50%);background:url('/garden/approved-bright-green-lily-frames.png') var(--lily-frame,0%) 0/2500% 100% no-repeat;filter:drop-shadow(0 0 7px #ffc2dc8a);pointer-events:none}
+.garden-lily:focus-visible{outline:2px solid #f4f5d1;outline-offset:3px;border-radius:50%}
 .garden-dandelion,.garden-butterfly{position:absolute;transform:translate(-50%,-50%);width:72px;height:72px;border:0;padding:0;background:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .garden-dandelion{width:84px;height:100px}
 .garden-dandelion:focus-visible,.garden-butterfly:focus-visible{outline:2px solid #f4f5d1;outline-offset:3px;border-radius:50%}
@@ -49,14 +52,13 @@
 .botanical-vertigo p{font:clamp(28px,6vw,64px)/1.2 Georgia,serif;text-shadow:0 0 15px #8bcdb3;margin:0}
 .botanical-vertigo span{font:14px Georgia,serif;letter-spacing:.12em;margin-top:12px}
 @keyframes botanical-spiral{0%{transform:translate(-50%,-50%) rotate(calc(var(--ring)*12deg)) scale(.35);opacity:.15}45%{opacity:.8}100%{transform:translate(-50%,-50%) rotate(var(--turn)) scale(2.2);opacity:0}}
-@media(max-width:700px){.garden-desktop-only{display:none}.celestial-garden{--vine-thickness:36px;--vine-side-inset:23px;--vine-edge-inset:10px}.celestial-garden.is-tightened{--vine-side-inset:31px;--vine-edge-inset:18px}.garden-interactions{z-index:11}.garden-lily{width:78px}.garden-lily-0{left:50%!important;top:5%!important}.garden-lily-3{left:50%!important;top:95%!important}.garden-dandelion,.garden-butterfly{width:44px;height:44px;z-index:1}.garden-dandelion{width:50px;height:60px}.garden-dandelion:nth-of-type(1){left:9%!important;top:62%!important}.garden-dandelion:nth-of-type(2){left:91%!important;top:31%!important}.garden-butterfly{--along:var(--mobile-along)}}
-@media(prefers-reduced-motion:reduce){.garden-lily,.garden-wing,.garden-flight.is-flying,.botanical-ring,.garden-dandelion-sway{animation:none}.garden-lily{background-position:100% 0}.garden-vine,.garden-dandelion-head,.garden-butterfly{transition:none}.garden-seeds>span{animation-duration:.2s}.botanical-ring{opacity:.25}}
+@media(max-width:700px){.garden-desktop-only{display:none}.celestial-garden{--vine-thickness:36px;--vine-side-inset:23px;--vine-edge-inset:10px}.celestial-garden.is-tightened{--vine-side-inset:31px;--vine-edge-inset:18px}.garden-interactions{z-index:11}.garden-lily{width:44px;height:44px}.garden-lily-art{width:70px}.garden-lily-0{left:10%!important;top:7.7%!important}.garden-lily-3{left:90%!important;top:79.5%!important}.garden-dandelion,.garden-butterfly{width:44px;height:44px;z-index:1}.garden-dandelion{width:50px;height:60px}.garden-dandelion:nth-of-type(1){left:9%!important;top:62%!important}.garden-dandelion:nth-of-type(2){left:91%!important;top:31%!important}.garden-butterfly{--along:var(--mobile-along)}}
+@media(prefers-reduced-motion:reduce){.garden-wing,.garden-flight.is-flying,.botanical-ring,.garden-dandelion-sway{animation:none}.garden-vine,.garden-dandelion-head,.garden-butterfly{transition:none}.garden-seeds>span{animation-duration:.2s}.botanical-ring{opacity:.25}}
 /* On the invitation only, show the narrow side braids in the mobile gutters.
    The central text and all controls keep their original click behavior. */
 @media(max-width:700px){
   .theme-root:has(.scroll-lobby) .garden-decoration{display:contents}
-  .theme-root:has(.scroll-lobby) .garden-decoration>.garden-vine,
-  .theme-root:has(.scroll-lobby) .garden-decoration>.garden-lily{position:fixed;z-index:5}
+  .theme-root:has(.scroll-lobby) .garden-decoration>.garden-vine{position:fixed;z-index:5}
   .theme-root:has(.scroll-lobby) .garden-decoration>.garden-vine-left,
   .theme-root:has(.scroll-lobby) .garden-decoration>.garden-vine-right{z-index:11}
   .theme-root:has(.scroll-lobby) .garden-interactions{z-index:12}
