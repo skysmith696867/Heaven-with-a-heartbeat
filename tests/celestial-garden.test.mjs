@@ -37,3 +37,22 @@ test("approved original art and derivative sprites have the expected formats", a
   for (const name of ["approved-bright-green-lily.gif", "approved-sparse-vine-bloom.gif"]) assert.equal((await read("public/garden/" + name)).subarray(0,3).toString(),"GIF");
   for (const name of ["approved-bright-green-lily-frames.png", "approved-vine-tile.png", "stained-glass-butterfly.png", "dandelion-reference.png"]) assert.equal((await read("public/garden/" + name)).subarray(1,4).toString(),"PNG");
 });
+
+test("butterflies have unique cross-vine perches and share the tightening geometry", async () => {
+  const component = await source("components/celestial-garden.tsx");
+  const css = await source("app/celestial-garden.css");
+  const slots = [...component.matchAll(/\{side:"(left|right|top|bottom)",along:(\d+),mobileAlong:(\d+)\}/g)];
+  assert.equal(slots.length,6);
+  assert.equal(new Set(slots.map(slot=>slot[1]+":"+slot[2])).size,6);
+  assert.equal(new Set(slots.slice(0,4).map(slot=>slot[1]+":"+slot[3])).size,4);
+  for (let i=0;i<slots.length;i+=2) assert.notEqual(slots[i][1],slots[i+1][1]);
+  for (const side of ["left","right","top","bottom"]) assert.match(css,new RegExp('data-vine="'+side+'"'));
+  assert.match(css,/--vine-side-inset:50px/);
+});
+test("dandelion stem is a bright green S curve with independently phased breeze", async () => {
+  const component = await source("components/celestial-garden.tsx");
+  const css = await source("app/celestial-garden.css");
+  assert.match(component,/garden-dandelion-stem" d="M50 112 C[^"]+ S[^"]+" stroke="#82dc50"/);
+  assert.match(css,/@keyframes garden-breeze/);
+  assert.match(css,/animation-delay:-2.3s/);
+});
