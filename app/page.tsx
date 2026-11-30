@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Textarea } from "@/components/ui/textarea";
 import { chronicleQuestions } from "@/lib/chronicle";
 import { BotanicalVertigo, CelestialGarden } from "@/components/celestial-garden";
+import { HeartbeatScroll } from "@/components/heartbeat-scroll";
 import { KintsugiEnding, type KintsugiState } from "@/components/kintsugi-ending";
 import type { GameCard, PlayedCard } from "@/lib/tarocchi";
 
@@ -343,13 +344,7 @@ export default function Home() {
       <span>choose your realm</span>
       {(["pink", "blue", "blood"] as PlayerTheme[]).map((choice) => <button key={choice} className={`theme-seal theme-seal-${choice}`} onClick={() => chooseTheme(choice)} aria-label={`${choice === "blood" ? "Blood red" : `Pastel ${choice}`} color scheme`} aria-pressed={theme === choice}><Heart fill="currentColor" /></button>)}
     </div>
-    <section className={`lobby-card scroll-lobby ${scrollOpen ? "is-unfurled" : "is-rolled"}`}>
-      <button className="scroll-toggle" onClick={() => setScrollOpen((current) => !current)} aria-expanded={scrollOpen}>
-        <ScrollText />
-        <span>{scrollOpen ? "roll the invitation closed" : "unfurl your private table"}</span>
-        <small>{scrollOpen ? "tap the top roll" : "tap to reveal everything inside"}</small>
-      </button>
-      <div className="scroll-content">
+    <HeartbeatScroll key={theme} silver={theme === "blue"} open={scrollOpen} onToggle={() => setScrollOpen((current) => !current)}>
       <div className="tiny-mark"><MoonStar size={15} /> a private table for two</div>
       <div className="heart-orbit"><Heart fill="currentColor" /><span>✦</span><span>✧</span><span>✦</span></div>
       <p className="eyebrow">tarocchi between us</p><h1>the cards are only<br />an excuse to look closer</h1>
@@ -367,8 +362,7 @@ export default function Home() {
       {mode === "welcome" && <div className="home-archives"><Button onClick={openHistory} disabled={historyBusy} variant="ghost" className="history-button"><BookOpen size={16} /> our past lives (the legends history books hold)</Button><Button onClick={openChronicleHistory} disabled={chronicleHistoryBusy} variant="ghost" className="history-button chronicle-history-button"><ScrollText size={16} /> read the chronicles</Button></div>}
       {historyOpen && <section className="history-overlay" role="dialog" aria-modal="true" aria-labelledby="history-title"><div className="history-dialog"><button className="exit-close" onClick={() => setHistoryOpen(false)} aria-label="Close"><X size={18} /></button><p className="eyebrow">the archive</p><h2 id="history-title">legends of our time</h2>{!history.length && <p className="history-empty">No past lives have been written here yet.</p>}{history.map((match) => <article className="history-entry" key={match.id}><button onClick={() => setSelectedHistory(selectedHistory === match.id ? null : match.id)}><span>{match.opponent_name}</span><strong>{match.result}</strong><small>{new Date(match.archived_at).toLocaleDateString()} · {lunarAge(match.archived_at)}</small></button>{selectedHistory === match.id && <div className="history-detail"><p><strong>scoreboard</strong> {Object.entries(match.scoreboard).map(([player, score]) => `${player}: ${score}`).join(" · ")}</p><p><strong>prompts</strong> {match.prompts.length ? match.prompts.join(" / ") : "none"}</p><div className="history-messages">{match.messages.map((message) => <div className="message-bubble" key={message.id}><span>{message.name}</span><p>{message.body}</p></div>)}</div></div>}</article>)}</div></section>}
       {chronicleHistoryOpen && <section className="history-overlay" role="dialog" aria-modal="true" aria-labelledby="chronicle-history-title"><div className="history-dialog chronicle-home-dialog"><button className="exit-close" onClick={() => setChronicleHistoryOpen(false)} aria-label="Close"><X size={18} /></button><p className="eyebrow">private human archive</p><h2 id="chronicle-history-title">{selectedChronicleHistory ? `The Chronicles of ${chronicleHistory.find((profile) => `${profile.roomId}:${profile.playerId}` === selectedChronicleHistory)?.name ?? "a peculiar human"}` : "The Chronicle Archive"}</h2>{!chronicleHistory.length ? <p className="history-empty">No Chronicle pages have been recorded on this device yet.</p> : <><div className="chronicle-profile-tabs home-chronicle-tabs">{chronicleHistory.map((profile) => { const key = `${profile.roomId}:${profile.playerId}`; return <button key={key} className={selectedChronicleHistory === key ? "is-active" : ""} onClick={() => setSelectedChronicleHistory(key)}>{profile.name}</button>; })}</div>{(() => { const profile = chronicleHistory.find((entry) => `${entry.roomId}:${entry.playerId}` === selectedChronicleHistory) ?? chronicleHistory[0]; if (!profile) return null; const recorded = Object.values(profile.answers).filter((answer) => answer.trim()).length; return <><div className="home-chronicle-score"><span>{recorded} entries recorded</span><strong>+{profile.bonusPoints} points discovered</strong></div><div className="home-chronicle-pages">{chronicleQuestions.map((question) => { const answer = profile.answers[String(question.id)]; return <article key={question.id} className={`chronicle-page ${answer ? "is-recorded" : ""}`}><div className="chronicle-question"><span>{String(question.id).padStart(2, "0")}</span><p>{question.prompt}</p></div>{answer ? <><p className="chronicle-answer">{answer}</p>{profile.awardedQuestionIds.includes(question.id) && <div className="chronicle-answer-status"><strong><Sparkles /> +5 points earned</strong></div>}</> : <p className="chronicle-unknown">??? · entry undiscovered</p>}</article>; })}</div></>; })()}</>}</div></section>}
-      </div>
-    </section>
+    </HeartbeatScroll>
   </main>;
 
   if (mode !== "game" || !game || !session) return <div className={`theme-root theme-${theme}`}><ConstellationMap /><CelestialGarden tightened={mode === "clearance" || mode === "vertigo"} />{screen}</div>;

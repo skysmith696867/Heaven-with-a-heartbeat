@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+const read = path => readFile(new URL("../"+path,import.meta.url),"utf8");
+test("blue realm exclusively uses the original silver animated scroll",async()=>{
+ const page=await read("app/page.tsx"),scroll=await read("components/heartbeat-scroll.tsx"),css=await read("app/heartbeat-scroll.css");
+ assert.match(page,/silver=\{theme === "blue"\}/);
+ assert.match(scroll,/HEARTBEAT_DURATION_MS = 16000/);
+ assert.match(scroll,/silver-transparent\.webm/);
+ assert.match(scroll,/runaway-heartbeat-silver-complete\(1\)\.mp4/);
+ assert.match(scroll,/silver-unfurl\.gif/);
+ assert.match(scroll,/autoPlay muted playsInline/);
+ assert.match(scroll,/onEnded=\{finished\}/);
+ assert.match(scroll,/getImageData\(0, 0, 1, 1\)/);
+ assert.match(css,/aspect-ratio:304\/491/);
+ assert.match(css,/object-fit:contain/);
+ assert.match(css,/overflow-y:auto/);
+});
+test("invitation content remains live and all original controls remain present",async()=>{
+ const page=await read("app/page.tsx"),scroll=await read("components/heartbeat-scroll.tsx");
+ for(const label of ["create our table","i have a secret code","enter their orbit","go back","our past lives","read the chronicles","the cards are only"]) assert.ok(page.includes(label),label);
+ for(const id of ["name","code"])assert.ok(page.includes('id="'+id+'"'));
+ assert.match(scroll,/\{toggleControl\}<div className="scroll-content">\{children\}/);
+ assert.match(page,/<ConstellationMap \/>/);
+ assert.match(page,/<CelestialGarden /);
+});
