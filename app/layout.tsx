@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./celestial-garden.css";
 import "./heartbeat-scroll.css";
+import "./celestial-timepieces.css";
 
 export const metadata: Metadata = {
   title: "Tarocchi Between Us",

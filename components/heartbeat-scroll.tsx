@@ -2,36 +2,54 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollText } from "lucide-react";
+import { CelestialTimepieces } from "@/components/celestial-timepieces";
 
 const SILVER_WEBM = "/heartbeat/silver-transparent.webm";
 const SILVER_MP4 = "/heartbeat/runaway-heartbeat-silver-complete(1).mp4";
 const SILVER_GIF = "/heartbeat/silver-unfurl.gif";
 export const HEARTBEAT_DURATION_MS = 16000;
 
-export function HeartbeatScroll({ silver, open, onToggle, children }: {
-  silver: boolean; open: boolean; onToggle: () => void; children: ReactNode;
+export function HeartbeatScroll({ silver, crimson = false, open, onToggle, onRewind, children }: {
+  silver: boolean; crimson?: boolean; open: boolean; onToggle: () => void; onRewind: () => void; children: ReactNode;
 }) {
   const [playing, setPlaying] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const [transparent, setTransparent] = useState(false);
   const [fallback, setFallback] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const toggleButton = useRef<HTMLButtonElement>(null);
-  const active = silver && open && playing;
+  const animated = silver || crimson;
+  const active = animated && open && playing;
+  const webm = crimson ? "/heartbeat/crimson-transparent.webm" : SILVER_WEBM;
+  const mp4 = crimson ? "/heartbeat/runaway-heartbeat-crimson-complete(1).mp4" : SILVER_MP4;
+  const gif = crimson ? "/heartbeat/crimson-unfurl.gif" : SILVER_GIF;
+  const art = crimson ? "crimson" : "silver";
+
+  useEffect(() => {
+    if (!active || fallback) return;
+    const timer = window.setTimeout(() => {
+      if (!video.current || video.current.readyState < 2) setFallback(true);
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [active, fallback]);
 
   useEffect(() => {
     if (!active) return;
-    // A failed media request must never strand the existing invitation.
-    const timer = window.setTimeout(() => setPlaying(false), HEARTBEAT_DURATION_MS + 4000);
-    return () => window.clearTimeout(timer);
-  }, [active]);
-  useEffect(() => {
-    if (!fallback || !active) return;
-    const timer = window.setTimeout(() => setPlaying(false), HEARTBEAT_DURATION_MS);
-    return () => window.clearTimeout(timer);
-  }, [fallback, active]);
+    let raf = 0;
+    const start = performance.now();
+    const sync = (now: number) => {
+      const ms = fallback ? now - start : (video.current?.currentTime ?? 0) * 1000;
+      setElapsed(Math.max(0,Math.min(HEARTBEAT_DURATION_MS,ms)));
+      if (fallback && ms >= HEARTBEAT_DURATION_MS) { setPlaying(false); return; }
+      raf = window.requestAnimationFrame(sync);
+    };
+    raf = window.requestAnimationFrame(sync);
+    return () => window.cancelAnimationFrame(raf);
+  }, [active, fallback]);
 
   function toggle() {
-    if (silver && !open && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (animated && !open && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setElapsed(0);
       setFallback(false);
       setTransparent(false);
       setPlaying(true);
@@ -42,6 +60,7 @@ export function HeartbeatScroll({ silver, open, onToggle, children }: {
   }
 
   function finished() {
+    setElapsed(HEARTBEAT_DURATION_MS);
     setPlaying(false);
     // Keep keyboard focus on the existing toggle as it moves into the frame.
     if (document.activeElement === toggleButton.current) {
@@ -65,7 +84,7 @@ export function HeartbeatScroll({ silver, open, onToggle, children }: {
           return;
         }
       } catch { /* the opaque fallback remains usable */ }
-      element.src = SILVER_MP4;
+      element.src = mp4;
       void element.play().catch(() => setFallback(true));
     }
   }
@@ -76,36 +95,38 @@ export function HeartbeatScroll({ silver, open, onToggle, children }: {
     <small>{open ? "tap the top roll" : "tap to reveal everything inside"}</small>
   </button>;
 
-  if (!silver) return <section className={`lobby-card scroll-lobby ${open ? "is-unfurled" : "is-rolled"}`}>
+  if (!animated) return <section className={`lobby-card scroll-lobby ${open ? "is-unfurled" : "is-rolled"}`}>
     {toggleControl}<div className="scroll-content">{children}</div>
   </section>;
 
-  return <section className={`lobby-card scroll-lobby heartbeat-scroll ${active ? "is-heartbeat-playing" : open ? "is-unfurled" : "is-rolled"}`} aria-busy={active || undefined}>
+  return <div className="heartbeat-stack">
+    <CelestialTimepieces realm={crimson ? "crimson" : "silver"} elapsed={active ? elapsed : open ? HEARTBEAT_DURATION_MS : 0} opening={active} opened={open && !active} onRewind={onRewind}/>
+    <section className={`lobby-card scroll-lobby heartbeat-scroll ${active ? "is-heartbeat-playing" : open ? "is-unfurled" : "is-rolled"}`} aria-busy={active || undefined}>
     {active ? <>
       <div className="heartbeat-motion-stage" aria-hidden="true">
-        {fallback ? <img className="heartbeat-fallback" src={SILVER_GIF} alt="" /> :
+        {fallback ? <img className="heartbeat-fallback" src={gif} alt="" /> :
           <video ref={video} className={transparent ? "heartbeat-video has-alpha" : "heartbeat-video"} autoPlay muted playsInline preload="auto" onLoadedData={loaded} onEnded={finished} onError={() => setFallback(true)}>
-            <source src={SILVER_WEBM} type="video/webm" />
-            <source src={SILVER_MP4} type="video/mp4" />
+            <source src={webm} type="video/webm" />
+            <source src={mp4} type="video/mp4" />
           </video>}
       </div>
       <div className="heartbeat-toggle-outside">{toggleControl}</div>
     </> : open ? <>
       <div className="heartbeat-open-art">
-        <img className="heartbeat-cap heartbeat-cap-top" src="/heartbeat/silver-scroll-top.png" alt="" aria-hidden="true" />
+        <img className="heartbeat-cap heartbeat-cap-top" src={`/heartbeat/${art}-scroll-top.png`} alt="" aria-hidden="true" />
         <div className="heartbeat-middle">
           <div className="heartbeat-ornaments" aria-hidden="true">
-            {[1, 2, 3].map(number => <img key={number} className={`heartbeat-diamonds heartbeat-diamonds-${number}`} src={`/heartbeat/silver-scroll-diamonds-${number}.png`} alt="" />)}
+            {[1, 2, 3].map(number => <img key={number} className={`heartbeat-diamonds heartbeat-diamonds-${number}`} src={`/heartbeat/${art}-scroll-diamonds-${number}.png`} alt="" />)}
           </div>
           <div className="heartbeat-interior" aria-label="Invitation contents">
             {toggleControl}<div className="scroll-content">{children}</div>
           </div>
         </div>
-        <img className="heartbeat-cap heartbeat-cap-bottom" src="/heartbeat/silver-scroll-bottom.png" alt="" aria-hidden="true" />
+        <img className="heartbeat-cap heartbeat-cap-bottom" src={`/heartbeat/${art}-scroll-bottom.png`} alt="" aria-hidden="true" />
       </div>
     </> : <>
-      <img className="heartbeat-rolled-art" src="/heartbeat/silver-rolled.png" alt="" aria-hidden="true" />
+      <img className="heartbeat-rolled-art" src={`/heartbeat/${art}-rolled.png`} alt="" aria-hidden="true" />
       <div className="heartbeat-toggle-outside">{toggleControl}</div>
     </>}
-  </section>;
+  </section></div>;
 }

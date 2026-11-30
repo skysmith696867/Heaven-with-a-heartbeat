@@ -1,0 +1,5 @@
+# Celestial timepieces
+
+The supplied original silver flip and rewind GIFs and the transparent crimson hourglass study are retained. Their approved frames are used directly as sprite strips. The opaque crimson flip is retained as reference, not composited. Crimson's reference stopwatch is isolated using a transparent mask; its lower inscription and counterclockwise hands are rendered procedurally because no crimson rewind animation was supplied.
+
+Both animated realms read the 16-second scroll media's actual playback clock. The hourglass advances once to its inverted frame (silver frame 15, crimson study frame 10), then holds while the clipped stardust drains. The countdown uses the same playback time and pauses when media pauses. In the existing match workflow the stopwatch opens the original exit confirmation, and never forfeits automatically. The original silver artwork and controls remain intact; the crimson opening plays the supplied crimson heartbeat media before revealing its original crimson ornamental frame using the shared silver structure. Both realms use the same responsive timepiece layout.

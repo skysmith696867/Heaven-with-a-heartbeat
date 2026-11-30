@@ -1,5 +1,5 @@
 /* Silver only. The garden and musical sky remain independent, outer-page layers. */
-.theme-blue .heartbeat-scroll {
+:is(.theme-blue,.theme-blood) .heartbeat-scroll {
   --realm-ink:#eaf0ff;
   --realm-primary:#9dbbff;
   --realm-glow:rgba(97,151,255,.62);
@@ -16,25 +16,25 @@
   color:var(--realm-ink);
   isolation:isolate;
 }
-.theme-blue .heartbeat-scroll::before,.theme-blue .heartbeat-scroll::after{display:none}
-.theme-blue .heartbeat-scroll.is-rolled,.theme-blue .heartbeat-scroll.is-heartbeat-playing{padding:0;min-height:0}
+:is(.theme-blue,.theme-blood) .heartbeat-scroll::before,:is(.theme-blue,.theme-blood) .heartbeat-scroll::after{display:none}
+:is(.theme-blue,.theme-blood) .heartbeat-scroll.is-rolled,:is(.theme-blue,.theme-blood) .heartbeat-scroll.is-heartbeat-playing{padding:0;min-height:0}
 .heartbeat-rolled-art,.heartbeat-cap{display:block;width:100%;height:auto;object-fit:contain;pointer-events:none;user-select:none}
 .heartbeat-rolled-art{filter:drop-shadow(0 0 14px rgba(71,126,255,.32))}
 /* The approved caps are never stretched. Only the original undecorated rail
    profile and the mirrored sky texture repeat within the expandable middle. */
-.theme-blue .heartbeat-scroll.is-unfurled{width:min(500px,calc(100vw - 84px));margin-top:0}
-.theme-blue .lobby-shell:has(.heartbeat-scroll.is-unfurled){align-content:start;padding-top:70px;padding-bottom:36px}
+:is(.theme-blue,.theme-blood) .heartbeat-scroll.is-unfurled{width:min(500px,calc(100vw - 84px));margin-top:0}
+:is(.theme-blue,.theme-blood) .lobby-shell:has(.heartbeat-scroll.is-unfurled){align-content:start;padding-top:70px;padding-bottom:36px}
 /* Paint the sky on the document, not on a viewport-sized panel. The original
    fixed star buttons, lines and interactive garden retain their positions. */
-.theme-blue:has(.heartbeat-scroll.is-unfurled){
+:is(.theme-blue,.theme-blood):has(.heartbeat-scroll.is-unfurled){
   background:radial-gradient(circle at 20% 13%,rgba(134,213,255,.30),transparent 28%),
     radial-gradient(circle at 78% 72%,rgba(147,205,234,.18),transparent 28%),
     var(--realm-sky);
   background-attachment:scroll;
 }
-.theme-blue:has(.heartbeat-scroll.is-unfurled) .constellation-map{background:none}
-.theme-blue:has(.heartbeat-scroll.is-unfurled) .constellation-map::before,
-.theme-blue:has(.heartbeat-scroll.is-unfurled) .constellation-map::after{background:none}
+:is(.theme-blue,.theme-blood):has(.heartbeat-scroll.is-unfurled) .constellation-map{background:none}
+:is(.theme-blue,.theme-blood):has(.heartbeat-scroll.is-unfurled) .constellation-map::before,
+:is(.theme-blue,.theme-blood):has(.heartbeat-scroll.is-unfurled) .constellation-map::after{background:none}
 .heartbeat-open-art{position:relative;width:100%;display:block;filter:none}
 .heartbeat-cap{position:relative;z-index:3}
 .heartbeat-cap-top{aspect-ratio:304/92;margin-bottom:-1px}
@@ -79,9 +79,9 @@
 .heartbeat-scroll.is-unfurled .scroll-toggle{padding:1px 0 6px;border-color:rgba(194,218,255,.25)}
 .heartbeat-scroll .scroll-content{padding-top:7px;animation:heartbeat-content-appears .4s ease both}
 @keyframes heartbeat-content-appears{from{opacity:0}to{opacity:1}}
-.theme-blue .heartbeat-scroll h1{font-size:34px;line-height:1.02;color:#eff5ff;text-shadow:0 0 16px rgba(132,169,255,.36)}
-.theme-blue .heartbeat-scroll .tiny-mark{color:#d5e4ff;background:rgba(125,166,255,.16);border-color:#8eace16b;padding:5px 9px;font-size:9px}
-.theme-blue .heartbeat-scroll .heart-orbit{color:#c2d9ff;background:rgba(111,152,255,.09);margin:5px auto 6px;width:51px;height:51px}
+:is(.theme-blue,.theme-blood) .heartbeat-scroll h1{font-size:34px;line-height:1.02;color:#eff5ff;text-shadow:0 0 16px rgba(132,169,255,.36)}
+:is(.theme-blue,.theme-blood) .heartbeat-scroll .tiny-mark{color:#d5e4ff;background:rgba(125,166,255,.16);border-color:#8eace16b;padding:5px 9px;font-size:9px}
+:is(.theme-blue,.theme-blood) .heartbeat-scroll .heart-orbit{color:#c2d9ff;background:rgba(111,152,255,.09);margin:5px auto 6px;width:51px;height:51px}
 .heartbeat-scroll .heart-orbit>svg{width:25px;height:25px}.heartbeat-scroll .heart-orbit span{font-size:11px}.heartbeat-scroll .heart-orbit span:nth-of-type(1){top:2px;left:8px}.heartbeat-scroll .heart-orbit span:nth-of-type(2){top:16px;right:2px}.heartbeat-scroll .heart-orbit span:nth-of-type(3){bottom:2px;left:13px}
 .heartbeat-scroll .eyebrow{color:#c1d6ff;margin-bottom:4px}
 .heartbeat-scroll .intro{margin:6px auto 9px;color:#d5e3ff;font-size:14px;line-height:1.35}
@@ -101,20 +101,50 @@
 .heartbeat-scroll .chronicle-history-button{background:rgba(160,189,255,.12)!important;border-color:rgba(160,189,255,.28)!important}
 .heartbeat-scroll .history-dialog{color:#242c4e}
 .heartbeat-scroll .history-dialog .eyebrow{color:#6e5878}
-@media(min-width:701px){.theme-blue .heartbeat-scroll.is-heartbeat-playing{width:min(660px,calc((100svh - 118px)*304/491),calc(100vw - 84px))}}
+@media(min-width:701px){:is(.theme-blue,.theme-blood) .heartbeat-scroll.is-heartbeat-playing{width:min(660px,calc((100svh - 118px)*304/491),calc(100vw - 84px))}}
 @media(max-width:700px){
-  .theme-blue .heartbeat-scroll{width:calc(100vw - 58px);margin-top:65px}
-  .theme-blue .heartbeat-scroll.is-unfurled{width:78vw;margin-top:0}
-  .theme-blue .lobby-shell:has(.heartbeat-scroll.is-unfurled){padding-top:60px;padding-bottom:28px}
+  :is(.theme-blue,.theme-blood) .heartbeat-scroll{width:calc(100vw - 58px);margin-top:65px}
+  :is(.theme-blue,.theme-blood) .heartbeat-scroll.is-unfurled{width:78vw;margin-top:0}
+  :is(.theme-blue,.theme-blood) .lobby-shell:has(.heartbeat-scroll.is-unfurled){padding-top:60px;padding-bottom:28px}
   .heartbeat-interior{margin:0 9.5%;padding:8px 9px 12px}
   .heartbeat-scroll .scroll-toggle>svg{width:23px;height:23px}
   .heartbeat-scroll .scroll-toggle>span{font-size:17px}
   .heartbeat-scroll .scroll-toggle>small{font-size:7px}
   .heartbeat-scroll .scroll-content{padding-top:6px}
-  .theme-blue .heartbeat-scroll h1{font-size:clamp(24px,6.5vw,28px);line-height:1.04}
-  .theme-blue .heartbeat-scroll .heart-orbit{width:47px;height:47px;margin:5px auto}
+  :is(.theme-blue,.theme-blood) .heartbeat-scroll h1{font-size:clamp(24px,6.5vw,28px);line-height:1.04}
+  :is(.theme-blue,.theme-blood) .heartbeat-scroll .heart-orbit{width:47px;height:47px;margin:5px auto}
   .heartbeat-scroll .intro{font-size:13px;line-height:1.35}
   .heartbeat-scroll .consent-note{padding:7px 8px;gap:6px}.heartbeat-scroll .consent-note p{font-size:11px;line-height:1.35}.heartbeat-scroll.is-unfurled .scroll-toggle>span{font-size:16px}.heartbeat-scroll .field-label{font-size:9px}
   .heartbeat-scroll .lobby-actions button,.heartbeat-scroll .home-archives button{white-space:normal;height:auto;min-height:44px;line-height:1.25}
 }
 @media(prefers-reduced-motion:reduce){.heartbeat-video.has-alpha,.heartbeat-scroll .scroll-content{animation:none}}
+
+/* Blood Moon uses the same live frame structure and native crimson art. */
+.theme-blood:has(.heartbeat-stack){
+  --realm-sky:radial-gradient(ellipse at 20% 12%,rgba(89,7,27,.35),transparent 37%),radial-gradient(ellipse at 87% 72%,rgba(75,5,20,.27),transparent 33%),linear-gradient(145deg,#060308,#120509 48%,#040205);
+}
+.theme-blood:has(.heartbeat-scroll.is-unfurled){background:var(--realm-sky);background-attachment:scroll}
+.theme-blood .lobby-shell:has(.heartbeat-stack) .aurora-one{background:#3e0b18;opacity:.22}
+.theme-blood .lobby-shell:has(.heartbeat-stack) .aurora-two{background:#2d0716;opacity:.22}
+.theme-blood .heartbeat-scroll{--realm-ink:#ffece8;--realm-primary:#ff9eac;--realm-glow:rgba(255,51,88,.58)}
+.theme-blood .heartbeat-cap-top{aspect-ratio:306/92}
+.theme-blood .heartbeat-cap-bottom{aspect-ratio:306/66}
+.theme-blood .heartbeat-middle{background-image:url('/heartbeat/crimson-scroll-middle.png')}
+.theme-blood .heartbeat-middle::before{aspect-ratio:306/20;background-image:url('/heartbeat/crimson-scroll-join-top.png')}
+.theme-blood .heartbeat-middle::after{aspect-ratio:306/18;background-image:url('/heartbeat/crimson-scroll-join-bottom.png')}
+.theme-blood .heartbeat-rolled-art{filter:drop-shadow(0 0 14px rgba(255,51,88,.32))}
+.theme-blood .heartbeat-toggle-outside{background:rgba(26,4,12,.9);border-color:rgba(255,154,166,.4)}
+.theme-blood .heartbeat-scroll .scroll-toggle,.theme-blood .heartbeat-scroll h1{color:#fff1ed;text-shadow:0 0 14px rgba(255,95,110,.28)}
+.theme-blood .heartbeat-scroll .scroll-toggle>svg,.theme-blood .heartbeat-scroll .scroll-toggle>small{color:#ffb9c0}
+.theme-blood .heartbeat-scroll.is-unfurled .scroll-toggle{border-color:rgba(255,170,180,.25)}
+.theme-blood .heartbeat-interior{background:linear-gradient(180deg,rgba(13,2,8,0) 0,rgba(13,2,8,.66) 30px,rgba(10,2,6,.78) calc(100% - 30px),rgba(10,2,6,0) 100%)}
+.theme-blood .heartbeat-scroll .tiny-mark{color:#ffdad8;background:rgba(255,96,121,.10);border-color:rgba(255,170,180,.32)}
+.theme-blood .heartbeat-scroll .heart-orbit{color:#ffbcc2;background:rgba(255,68,95,.10)}
+.theme-blood .heartbeat-scroll .eyebrow,.theme-blood .heartbeat-scroll .intro{color:#f8c4c8}
+.theme-blood .heartbeat-scroll .consent-note{background:rgba(255,156,166,.09);border-color:rgba(255,165,173,.25);color:#ffe6e1}
+.theme-blood .heartbeat-scroll .consent-note svg{color:#ffb9c0}
+.theme-blood .heartbeat-scroll .romance-input{background:rgba(255,226,224,.94)!important;border-color:rgba(255,150,161,.65)!important;color:#48111d!important}
+.theme-blood .heartbeat-scroll .romance-input::placeholder{color:#834450!important}
+.theme-blood .heartbeat-scroll .ghost-romance,.theme-blood .heartbeat-scroll .history-button{color:#ffe4e1!important}
+.theme-blood .heartbeat-scroll .chronicle-history-button{background:rgba(255,137,154,.10)!important;border-color:rgba(255,137,154,.28)!important}
+.theme-blood .heartbeat-scroll .history-dialog .eyebrow{color:#6e5878}

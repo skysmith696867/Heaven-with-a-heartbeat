@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 const read = path => readFile(new URL("../"+path,import.meta.url),"utf8");
-test("blue realm exclusively uses the original silver animated scroll",async()=>{
+test("silver and Blood Moon share the original animated scroll structure",async()=>{
  const page=await read("app/page.tsx"),scroll=await read("components/heartbeat-scroll.tsx"),css=await read("app/heartbeat-scroll.css");
  assert.match(page,/silver=\{theme === "blue"\}/);
  assert.match(scroll,/HEARTBEAT_DURATION_MS = 16000/);
@@ -15,8 +15,14 @@ test("blue realm exclusively uses the original silver animated scroll",async()=>
  assert.match(css,/aspect-ratio:304\/491/);
  assert.match(css,/object-fit:contain/);
  assert.doesNotMatch(css,/overflow-y:auto/);
- assert.match(scroll,/silver-scroll-top\.png/);
- assert.match(scroll,/silver-scroll-bottom\.png/);
+ assert.match(scroll,/const art = crimson \? "crimson" : "silver"/);
+ assert.match(scroll,/\$\{art\}-scroll-top\.png/);
+ assert.match(scroll,/\$\{art\}-scroll-bottom\.png/);
+ assert.match(scroll,/\$\{art\}-rolled\.png/);
+ assert.match(page,/crimson=\{theme === "blood"\}/);
+ assert.match(css,/crimson-scroll-middle\.png/);
+ assert.match(css,/aspect-ratio:306\/92/);
+ assert.doesNotMatch(scroll,/timepiece-legacy-scroll/);
  assert.match(css,/silver-scroll-middle\.png[^\n]+repeat-y/);
 });
 test("invitation content remains live and all original controls remain present",async()=>{
