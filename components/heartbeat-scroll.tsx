@@ -91,9 +91,17 @@ export function HeartbeatScroll({ silver, open, onToggle, children }: {
       </div>
       <div className="heartbeat-toggle-outside">{toggleControl}</div>
     </> : open ? <>
-      <img className="heartbeat-open-art" src="/heartbeat/silver-open.png" alt="" aria-hidden="true" />
-      <div className="heartbeat-interior" tabIndex={0} aria-label="Invitation contents">
-        {toggleControl}<div className="scroll-content">{children}</div>
+      <div className="heartbeat-open-art">
+        <img className="heartbeat-cap heartbeat-cap-top" src="/heartbeat/silver-scroll-top.png" alt="" aria-hidden="true" />
+        <div className="heartbeat-middle">
+          <div className="heartbeat-ornaments" aria-hidden="true">
+            {[1, 2, 3].map(number => <img key={number} className={`heartbeat-diamonds heartbeat-diamonds-${number}`} src={`/heartbeat/silver-scroll-diamonds-${number}.png`} alt="" />)}
+          </div>
+          <div className="heartbeat-interior" aria-label="Invitation contents">
+            {toggleControl}<div className="scroll-content">{children}</div>
+          </div>
+        </div>
+        <img className="heartbeat-cap heartbeat-cap-bottom" src="/heartbeat/silver-scroll-bottom.png" alt="" aria-hidden="true" />
       </div>
     </> : <>
       <img className="heartbeat-rolled-art" src="/heartbeat/silver-rolled.png" alt="" aria-hidden="true" />

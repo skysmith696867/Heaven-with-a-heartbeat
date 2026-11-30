@@ -14,7 +14,10 @@ test("blue realm exclusively uses the original silver animated scroll",async()=>
  assert.match(scroll,/getImageData\(0, 0, 1, 1\)/);
  assert.match(css,/aspect-ratio:304\/491/);
  assert.match(css,/object-fit:contain/);
- assert.match(css,/overflow-y:auto/);
+ assert.doesNotMatch(css,/overflow-y:auto/);
+ assert.match(scroll,/silver-scroll-top\.png/);
+ assert.match(scroll,/silver-scroll-bottom\.png/);
+ assert.match(css,/silver-scroll-middle\.png[^\n]+repeat-y/);
 });
 test("invitation content remains live and all original controls remain present",async()=>{
  const page=await read("app/page.tsx"),scroll=await read("components/heartbeat-scroll.tsx");
