@@ -7,8 +7,9 @@ test("silver and Blood Moon share the original animated scroll structure",async(
  assert.match(page,/silver=\{theme === "blue"\}/);
  assert.match(scroll,/HEARTBEAT_DURATION_MS = 16000/);
  assert.match(scroll,/silver-transparent\.webm/);
- assert.match(scroll,/runaway-heartbeat-silver-complete\(1\)\.mp4/);
- assert.match(scroll,/silver-unfurl\.gif/);
+ assert.match(scroll,/transparent-fallback\.webp/);
+ assert.doesNotMatch(scroll,/\.mp4/);
+ assert.match(css,/heartbeat-video:not\(\.has-alpha\)\{visibility:hidden\}/);
  assert.match(scroll,/autoPlay muted playsInline/);
  assert.match(scroll,/onEnded=\{finished\}/);
  assert.match(scroll,/getImageData\(0, 0, 1, 1\)/);

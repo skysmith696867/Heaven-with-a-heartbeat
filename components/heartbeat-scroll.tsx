@@ -5,8 +5,7 @@ import { ScrollText } from "lucide-react";
 import { CelestialTimepieces } from "@/components/celestial-timepieces";
 
 const SILVER_WEBM = "/heartbeat/silver-transparent.webm";
-const SILVER_MP4 = "/heartbeat/runaway-heartbeat-silver-complete(1).mp4";
-const SILVER_GIF = "/heartbeat/silver-unfurl.gif";
+
 export const HEARTBEAT_DURATION_MS = 16000;
 
 export function HeartbeatScroll({ silver, crimson = false, open, onToggle, onRewind, children }: {
@@ -16,13 +15,14 @@ export function HeartbeatScroll({ silver, crimson = false, open, onToggle, onRew
   const [elapsed, setElapsed] = useState(0);
   const [transparent, setTransparent] = useState(false);
   const [fallback, setFallback] = useState(false);
+  const [fallbackReady, setFallbackReady] = useState(false);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const toggleButton = useRef<HTMLButtonElement>(null);
   const animated = silver || crimson;
   const active = animated && open && playing;
   const webm = crimson ? "/heartbeat/crimson-transparent.webm" : SILVER_WEBM;
-  const mp4 = crimson ? "/heartbeat/runaway-heartbeat-crimson-complete(1).mp4" : SILVER_MP4;
-  const gif = crimson ? "/heartbeat/crimson-unfurl.gif" : SILVER_GIF;
+
   const art = crimson ? "crimson" : "silver";
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function HeartbeatScroll({ silver, crimson = false, open, onToggle, onRew
   }, [active, fallback]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || (fallback && !fallbackReady)) return;
     let raf = 0;
     const start = performance.now();
     const sync = (now: number) => {
@@ -45,12 +45,14 @@ export function HeartbeatScroll({ silver, crimson = false, open, onToggle, onRew
     };
     raf = window.requestAnimationFrame(sync);
     return () => window.cancelAnimationFrame(raf);
-  }, [active, fallback]);
+  }, [active, fallback, fallbackReady]);
 
   function toggle() {
     if (animated && !open && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setElapsed(0);
       setFallback(false);
+      setFallbackReady(false);
+      setFallbackFailed(false);
       setTransparent(false);
       setPlaying(true);
     } else {
@@ -84,8 +86,8 @@ export function HeartbeatScroll({ silver, crimson = false, open, onToggle, onRew
           return;
         }
       } catch { /* the opaque fallback remains usable */ }
-      element.src = mp4;
-      void element.play().catch(() => setFallback(true));
+      element.pause();
+      setFallback(true);
     }
   }
 
@@ -104,10 +106,10 @@ export function HeartbeatScroll({ silver, crimson = false, open, onToggle, onRew
     <section className={`lobby-card scroll-lobby heartbeat-scroll ${active ? "is-heartbeat-playing" : open ? "is-unfurled" : "is-rolled"}`} aria-busy={active || undefined}>
     {active ? <>
       <div className="heartbeat-motion-stage" aria-hidden="true">
-        {fallback ? <img className="heartbeat-fallback" src={gif} alt="" /> :
+        {(!transparent && !fallbackReady || fallbackFailed) && <img className="heartbeat-motion-poster" src={`/heartbeat/${art}-rolled.png`} alt="" />}
+        {fallback ? (fallbackFailed ? null : <img className={"heartbeat-fallback heartbeat-video" + (fallbackReady ? " has-alpha" : "")} src={`/heartbeat/${art}-transparent-fallback.webp`} alt="" onLoad={() => setFallbackReady(true)} onError={() => {setFallbackFailed(true);setFallbackReady(true);}} />) :
           <video ref={video} className={transparent ? "heartbeat-video has-alpha" : "heartbeat-video"} autoPlay muted playsInline preload="auto" onLoadedData={loaded} onEnded={finished} onError={() => setFallback(true)}>
-            <source src={webm} type="video/webm" />
-            <source src={mp4} type="video/mp4" />
+            <source src={webm} type="video/webm" onError={() => setFallback(true)} />
           </video>}
       </div>
       <div className="heartbeat-toggle-outside">{toggleControl}</div>

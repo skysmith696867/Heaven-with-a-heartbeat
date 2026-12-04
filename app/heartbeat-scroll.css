@@ -148,3 +148,8 @@
 .theme-blood .heartbeat-scroll .ghost-romance,.theme-blood .heartbeat-scroll .history-button{color:#ffe4e1!important}
 .theme-blood .heartbeat-scroll .chronicle-history-button{background:rgba(255,137,154,.10)!important;border-color:rgba(255,137,154,.28)!important}
 .theme-blood .heartbeat-scroll .history-dialog .eyebrow{color:#6e5878}
+/* Do not display a decoded movie until its alpha channel has been verified.
+   The animated WebP fallback is derived only from the transparent original. */
+.heartbeat-motion-stage .heartbeat-video:not(.has-alpha){visibility:hidden}
+.heartbeat-motion-stage .heartbeat-fallback{position:absolute;top:50%;left:50%;width:100%;height:auto;transform:translate(-50%,-50%);object-fit:contain}
+.heartbeat-motion-poster{position:absolute;top:50%;left:50%;width:94%;height:auto;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none}

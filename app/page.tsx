@@ -11,7 +11,7 @@ import { chronicleQuestions } from "@/lib/chronicle";
 import { BotanicalVertigo, CelestialGarden } from "@/components/celestial-garden";
 import { HeartbeatScroll } from "@/components/heartbeat-scroll";
 import { CelestialStopwatch } from "@/components/celestial-timepieces";
-import { KintsugiEnding, type KintsugiState } from "@/components/kintsugi-ending";
+import type { KintsugiState } from "@/components/kintsugi-ending";
 import type { GameCard, PlayedCard } from "@/lib/tarocchi";
 
 type Message = { id: number; body: string; created_at: string; player_id: string; name: string };
@@ -253,48 +253,10 @@ export default function Home() {
     }
     catch (reason) { setError(reason instanceof Error ? reason.message : "That card cannot answer this trick."); } finally { setBusy(false); }
   }
-  async function readyFromHeaven() {
-    if (!session) return; setBusy(true); setError("");
-    try { const result = await callGame({ action: "ready", code: session.code }, session); setGame(result.state); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "Heaven asked for one more second."); } finally { setBusy(false); }
-  }
   async function sendMessage(event: FormEvent) {
     event.preventDefault(); if (!session || !draft.trim()) return; const message = draft; setDraft("");
     try { const result = await callGame({ action: "message", code: session.code, message }, session); setGame(result.state); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "That message stayed in your thoughts."); setDraft(message); }
-  }
-  function openChronicles() {
-    if (!game) return;
-    setSelectedChronicleId((current) => current && game.chronicles.some((profile) => profile.playerId === current) ? current : game.you.id);
-    setChronicleDrafts((current) => {
-      const next = { ...current };
-      for (const profile of game.chronicles) for (const [questionId, answer] of Object.entries(profile.answers)) next[`${profile.playerId}:${questionId}`] = answer;
-      return next;
-    });
-    setChronicleOpen(true);
-  }
-  async function saveChroniclePage(questionId: number) {
-    if (!session || !game) return;
-    const answer = chronicleDrafts[`${game.you.id}:${questionId}`]?.trim() ?? "";
-    if (!answer) { setError("Write something before sealing the page."); return; }
-    setChronicleSaving(questionId); setError("");
-    try { const result = await callGame({ action: "chronicle-answer", code: session.code, questionId, answer }, session); setGame(result.state); setChronicleNotice(result.chronicleAwarded ? "+5 points · your answer crossed 50 words" : "entry recorded privately"); window.setTimeout(() => setChronicleNotice(""), 3500); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "That page refused to stay written."); }
-    finally { setChronicleSaving(null); }
-  }
-  async function recordIntermissionPage(questionId: number) {
-    if (!session || !game) return;
-    const answer = chronicleDrafts[`${game.you.id}:${questionId}`]?.trim() ?? "";
-    if (!answer) { setError("Write something before sealing the page."); return; }
-    setChronicleSaving(questionId); setError("");
-    try {
-      const recorded = await callGame({ action: "chronicle-answer", code: session.code, questionId, answer }, session);
-      const returned = await callGame({ action: "ready", code: session.code }, session);
-      setGame(returned.state);
-      setChronicleNotice(recorded.chronicleAwarded ? "+5 points · your answer crossed 50 words" : "entry added to your Chronicle Archive");
-      window.setTimeout(() => setChronicleNotice(""), 3500);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "The Chronicle refused to turn the page."); }
-    finally { setChronicleSaving(null); }
   }
   async function uploadAvatar(file: File | undefined) {
     if (!file || !session) return;
@@ -303,16 +265,6 @@ export default function Home() {
     try { const avatarData = await resizeAvatar(file); const result = await callGame({ action: "avatar", code: session.code, avatarData }, session); setGame(result.state); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "That portrait could not enter the room."); }
     finally { setAvatarBusy(false); }
-  }
-  async function saveKintsugiFragment(questionId: number, word: string) {
-    if (!session) return;
-    const result = await callGame({ action: "kintsugi-fragment", code: session.code, questionId, word }, session);
-    setGame(result.state);
-  }
-  async function saveKintsugiPortrait(portrait: string, seal: boolean) {
-    if (!session) return;
-    const result = await callGame({ action: "kintsugi-portrait", code: session.code, portrait, seal }, session);
-    setGame(result.state);
   }
   async function exitMatch(action: "leave" | "close", returnAfter = false) {
     if (!session) return; setBusy(true); setError("");
@@ -404,13 +356,6 @@ export default function Home() {
   if (mode !== "game" || !game || !session) return <div className={`theme-root theme-${theme}`}><ConstellationMap /><CelestialGarden tightened={mode === "clearance" || mode === "vertigo"} />{screen}</div>;
   const isYourTurn = game.turnId === game.you.id;
   const unseen = game.messages.filter((message) => message.player_id !== game.you.id).length;
-  const selectedChronicle = game.chronicles.find((profile) => profile.playerId === selectedChronicleId) ?? game.chronicles.find((profile) => profile.playerId === game.you.id) ?? { playerId: game.you.id, name: game.you.name, answers: {}, awardedQuestionIds: [], bonusPoints: 0 };
-  const selectedChronicleCount = Object.values(selectedChronicle.answers).filter((answer) => answer.trim()).length;
-  const canEditChronicle = selectedChronicle.playerId === game.you.id;
-  const intermissionQuestion = chronicleQuestions[(Math.max(1, game.promptIndex) - 1) % chronicleQuestions.length];
-  const intermissionDraftKey = `${game.you.id}:${intermissionQuestion.id}`;
-  const intermissionAnswer = chronicleDrafts[intermissionDraftKey] ?? game.chronicles.find((profile) => profile.playerId === game.you.id)?.answers[String(intermissionQuestion.id)] ?? "";
-  const intermissionWords = wordCount(intermissionAnswer);
   const floatingProfiles = [{ id: game.you.id, name: game.you.name, avatarData: game.you.avatarData, side: "left", editable: true }, { id: game.opponent?.id ?? "waiting-player", name: game.opponent?.name ?? "your sparring partner", avatarData: game.opponent?.avatarData ?? null, side: "right", editable: false }] as const;
   screen = <main className="game-shell"><div className="game-aurora" />
     <header className="game-header"><div><p className="eyebrow">tarocchi between us</p><h1 className="player-marquee"><Heart className="header-heart first-heart" fill="currentColor" /><span className="player-neon first-player">{game.you.name}</span><i>&</i><span className="player-neon second-player">{game.opponent?.name ?? "the one you invited"}</span><Heart className="header-heart second-heart" fill="currentColor" /></h1></div><div className="header-actions"><div className="room-chip"><LockKeyhole size={13} /> room {session.code}<button onClick={() => navigator.clipboard.writeText(session.code)} aria-label="Copy room code"><Copy size={14} /></button></div>{theme !== "pink" && <CelestialStopwatch realm={theme === "blood" ? "crimson" : "silver"} onRewind={turnBackTime} compact />}<button className="exit-trigger" onClick={() => setExitOpen(true)} aria-label="Leave or close match"><DoorOpen size={17} /></button></div></header>
@@ -419,13 +364,9 @@ export default function Home() {
     {game.phase === "waiting" ? <section className="waiting-table"><div className="card-back waiting-back"><Heart /><span>SKY</span></div><p className="eyebrow">the table is waiting</p><h2>send this code to the person you would rather be here with</h2><button className="giant-code" onClick={() => navigator.clipboard.writeText(session.code)}>{session.code} <Copy size={20} /></button><p>The cards will deal themselves when they arrive.</p><Button onClick={turnBackTime} variant="outline" className="ready-button waiting-back-button">back to invitation</Button></section> : game.matchExit ? <section className="ending-card"><p className="eyebrow">{game.matchExit === "closed" ? "the table is closed" : "the table is unfinished"}</p><h2>{game.matchExit === "closed" ? "until next time" : "they left the table"}</h2><p>{game.lastMessage}</p><div className="ending-actions"><Button onClick={() => setChatOpen(true)} className="primary-romance">keep talking</Button><Button onClick={returnToLobby} variant="outline" className="ready-button">back to the beginning of time</Button></div><span className="chat-kept">this room and every message will still be here when you return</span></section> : <>
       <section className="status-row"><div><span>{game.opponent?.name}</span><strong>{game.opponent?.cardCount ?? 0} cards · {game.opponent?.score ?? 0} points</strong></div><p>{game.lastMessage}</p><div className="align-right"><span>trick {game.trickNumber}</span><strong>{game.stockCount} in the stock</strong></div></section>
       <section className="table-area"><div className="opponent-hand" aria-label="Opponent cards">{Array.from({ length: Math.min(8, game.opponent?.cardCount ?? 0) }, (_, i) => <div className="mini-back" key={i}><Heart size={13} /></div>)}</div><div className="trick-stage">{game.currentTrick.length ? game.currentTrick.map(({ playerId, card }) => <div className="played-slot" key={`${playerId}-${card.id}`}><span>{playerId === game.you.id ? "you" : game.opponent?.name}</span><CardFace card={card} compact /></div>) : <div className="empty-trick"><Heart /><p>{isYourTurn ? "lead with a card" : `waiting for ${game.opponent?.name}`}</p></div>}</div></section>
-      {game.phase === "finished" ? <KintsugiEnding kintsugi={game.kintsugi} chronicles={game.chronicles} onSaveFragment={saveKintsugiFragment} onSavePortrait={saveKintsugiPortrait} onKeepTalking={() => setChatOpen(true)} onReturn={returnToLobby} /> : <section className="your-hand"><div className="hand-heading"><div><p className="eyebrow">your hand</p><h2>{isYourTurn ? "your move, beautiful" : "watch what they reveal"}</h2></div><span>{game.you.score} points captured</span></div>{error && <p className="error-note">{error}</p>}<div className="cards-scroll">{game.you.hand.map((card) => <CardFace key={card.id} card={card} onPlay={() => play(card.id)} disabled={!isYourTurn || busy} />)}</div></section>}
+      {game.phase === "finished" ? <section className="ending-card"><p className="eyebrow">after the final trick</p><h2>{game.winnerId === game.you.id ? "you won the match" : game.winnerId ? "your opponent won the match" : "the match is a draw"}</h2><p>{game.lastMessage}</p><p>{game.you.name}: {game.you.score} points {game.opponent ? `· ${game.opponent.name}: ${game.opponent.score} points` : ""}</p><div className="ending-actions"><Button onClick={() => setChatOpen(true)} className="primary-romance">keep talking</Button><Button onClick={returnToLobby} variant="outline" className="ready-button">back to the beginning of time</Button></div></section> : <section className="your-hand"><div className="hand-heading"><div><p className="eyebrow">your hand</p><h2>{isYourTurn ? "your move, beautiful" : "watch what they reveal"}</h2></div><span>{game.you.score} points captured</span></div>{error && <p className="error-note">{error}</p>}<div className="cards-scroll">{game.you.hand.map((card) => <CardFace key={card.id} card={card} onPlay={() => play(card.id)} disabled={!isYourTurn || busy} />)}</div></section>}
     </>}
-    <button className="chronicle-orbit" onClick={openChronicles} aria-label="Open Chronicle Archive"><ScrollText /><span>chronicle archive</span></button>
-    {chronicleNotice && !chronicleOpen && <p className="global-chronicle-notice">{chronicleNotice}</p>}
-    <Sheet open={chronicleOpen} onOpenChange={setChronicleOpen}><SheetContent className="chronicle-sheet"><SheetHeader className="chronicle-header"><p className="eyebrow">private human archive</p><SheetTitle>The Chronicles of {selectedChronicle.name}</SheetTitle><SheetDescription>Only the two people in this room can read these pages. Each player may write only in their own Chronicle.</SheetDescription></SheetHeader><div className="chronicle-rule"><Sparkles /><p><strong>Write 50 or more words to earn +5 game points.</strong><span>The bonus is awarded once per question. Thoughtfulness has loot now.</span></p></div><div className="chronicle-profile-tabs">{game.chronicles.map((profile) => <button key={profile.playerId} className={profile.playerId === selectedChronicle.playerId ? "is-active" : ""} onClick={() => setSelectedChronicleId(profile.playerId)}>{profile.name}{profile.playerId === game.you.id ? " · you" : ""}</button>)}</div><div className="chronicle-progress"><span>{selectedChronicleCount} entries recorded · +{selectedChronicle.bonusPoints} points</span><strong>{Math.max(0, chronicleQuestions.length - selectedChronicleCount)} still unknown</strong><Progress value={(selectedChronicleCount / chronicleQuestions.length) * 100} /></div>{chronicleNotice && <p className="chronicle-notice">{chronicleNotice}</p>}{error && <p className="error-note">{error}</p>}<div className="chronicle-pages">{(["Known Data", "Inner Worlds"] as const).map((collection) => <section key={collection} className="chronicle-volume"><div className="chronicle-volume-title"><span>{collection === "Known Data" ? "I" : "II"}</span><div><p>volume</p><h3>{collection}</h3></div></div>{chronicleQuestions.filter((question) => question.collection === collection).map((question) => { const savedAnswer = selectedChronicle.answers[String(question.id)] ?? ""; const draftKey = `${selectedChronicle.playerId}:${question.id}`; const displayedAnswer = chronicleDrafts[draftKey] ?? savedAnswer; const words = wordCount(displayedAnswer); const bonusEarned = selectedChronicle.awardedQuestionIds.includes(question.id); return <article key={question.id} className={`chronicle-page ${savedAnswer ? "is-recorded" : ""} ${bonusEarned ? "earned-bonus" : ""}`}><div className="chronicle-question"><span>{String(question.id).padStart(2, "0")}</span><p>{question.prompt}</p></div>{canEditChronicle ? <><Textarea value={displayedAnswer} onChange={(event) => setChronicleDrafts((current) => ({ ...current, [draftKey]: event.target.value }))} placeholder="write your answer here..." maxLength={4000} /><div className="chronicle-answer-status"><span className={words >= 50 || bonusEarned ? "is-complete" : ""}>{words} / 50 words</span>{bonusEarned && <strong><Sparkles /> +5 points earned</strong>}</div><Button onClick={() => saveChroniclePage(question.id)} disabled={chronicleSaving === question.id || !displayedAnswer.trim()} className="chronicle-save">{savedAnswer && displayedAnswer.trim() === savedAnswer ? <Check /> : <Save />}{chronicleSaving === question.id ? "sealing..." : savedAnswer ? "update entry" : "record entry"}</Button></> : savedAnswer ? <><p className="chronicle-answer">{savedAnswer}</p><div className="chronicle-answer-status"><span>{wordCount(savedAnswer)} words</span>{bonusEarned && <strong><Sparkles /> +5 points earned</strong>}</div></> : <p className="chronicle-unknown">??? · entry undiscovered</p>}</article>; })}</section>)}</div></SheetContent></Sheet>
     <Sheet open={chatOpen} onOpenChange={setChatOpen}><SheetTrigger asChild><button className="chat-orbit" aria-label="Open private chat"><MessageCircle /><span>between us</span>{unseen > 0 && <b>{Math.min(9, unseen)}</b>}</button></SheetTrigger><SheetContent className="chat-sheet"><SheetHeader className="chat-header"><SheetTitle>between us</SheetTitle><SheetDescription>Only the two people at this table can read this room. The chat stays here after the last trick.</SheetDescription></SheetHeader><div className="messages-list">{!game.messages.length && <div className="first-message"><Heart /><p>Someone has to risk saying the first honest thing.</p></div>}{game.messages.map((message) => <div key={message.id} className={`message-bubble ${message.player_id === game.you.id ? "mine" : "theirs"}`}><span>{message.player_id === game.you.id ? "you" : message.name}</span><p>{message.body}</p></div>)}<div ref={chatEnd} /></div>{game.phase === "playing" && !game.matchExit && <form onSubmit={sendMessage} className="chat-compose"><Input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="say what the card made you think..." maxLength={500} aria-label="Private message" /><Button type="submit" size="icon" disabled={!draft.trim()} aria-label="Send message"><Send /></Button></form>}</SheetContent></Sheet>
-    {game.intermissionOpen && <section className="intermission-overlay chronicle-intermission" role="dialog" aria-modal="true" aria-labelledby="intermission-title"><div className="intermission-stars">✦　📖　✧</div><p className="eyebrow">a page appears between the cards</p><h2 id="intermission-title">The Chronicles of {game.you.name}</h2><div className="intermission-entry-number">entry {String(intermissionQuestion.id).padStart(2, "0")} · {intermissionQuestion.collection}</div><p className="intermission-question">{intermissionQuestion.prompt}</p>{game.youReady ? <div className="chronicle-waiting"><Check /><p>Your answer is sealed in the Archive.</p><strong>Waiting for {game.opponent?.name} to finish their page…</strong></div> : <><Textarea value={intermissionAnswer} onChange={(event) => setChronicleDrafts((current) => ({ ...current, [intermissionDraftKey]: event.target.value }))} placeholder="write directly into your Chronicle..." maxLength={4000} className="intermission-answer" /><div className="intermission-word-reward"><span className={intermissionWords >= 50 ? "is-complete" : ""}>{intermissionWords} / 50 words</span><strong><Sparkles /> 50+ words earns 5 points</strong></div><div className="intermission-actions"><Button onClick={() => recordIntermissionPage(intermissionQuestion.id)} disabled={busy || chronicleSaving === intermissionQuestion.id || !intermissionAnswer.trim()} className="primary-romance"><BookOpen /> record answer & return to cards</Button><button onClick={readyFromHeaven} disabled={busy} className="skip-question">leave this page unknown</button></div></>}<p className="ready-count">{game.intermissionReadyCount} of 2 pages sealed</p></section>}
     {exitDialog}
   </main>;
   return <div className={`theme-root theme-${theme}`}><ConstellationMap /><CelestialGarden tightened={game.phase === "waiting"} />{screen}</div>;

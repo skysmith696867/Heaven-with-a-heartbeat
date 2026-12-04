@@ -1,6 +1,6 @@
 import { addMessage, archiveClosedRoomCode, archiveMatch, archivedMatchesForToken, chroniclesForRoom, createRoom, joinRoom, kintsugiForRoom, messagesForRoom, playerByHistoryToken, playerByToken, playersForRoom, revokeActiveToken, roomByCode, saveChronicleAnswer, saveKintsugiFragment, saveKintsugiPortrait, savePlayerAvatar, saveState, type ChroniclePublicProfile, type KintsugiPublic } from "@/lib/game-store";
 import { chronicleQuestionIds } from "@/lib/chronicle";
-import { archiveEntries, beginGame, closeMatch, initialState, leaveMatch, playCard, prompts, readyFromIntermission, scoreCards, type GameState } from "@/lib/tarocchi";
+import { archiveEntries, beginGame, closeMatch, initialState, leaveMatch, playCard, readyFromIntermission, resumeCardPlay, scoreCards, type GameState } from "@/lib/tarocchi";
 
 function cleanName(value: unknown) {
   return String(value ?? "").trim().slice(0, 24);
@@ -34,7 +34,7 @@ function tokenFrom(request: Request) {
 function publicState(state: GameState, playerId: string, messages: unknown[], chronicles: ChroniclePublicProfile[] = [], kintsugi?: KintsugiPublic) {
   const activeIds = state.playerIds.filter((id) => !(state.departedIds ?? []).includes(id));
   const opponentId = activeIds.find((id) => id !== playerId) ?? null;
-  const prompt = state.promptIndex > 0 ? prompts[(state.promptIndex - 1) % prompts.length] : null;
+
   const bonusFor = (id: string) => chronicles.find((profile) => profile.playerId === id)?.bonusPoints ?? 0;
   const totalScoreFor = (id: string) => scoreCards(state.captured[id]) + bonusFor(id);
   const completedScores = activeIds.map((id) => ({ id, score: totalScoreFor(id) })).sort((a, b) => b.score - a.score);
@@ -42,8 +42,8 @@ function publicState(state: GameState, playerId: string, messages: unknown[], ch
   return {
     phase: state.phase,
     matchExit: state.matchExit ?? null,
-    you: { id: playerId, name: state.playerNames[playerId], avatarData: chronicles.find((profile) => profile.playerId === playerId)?.avatarData ?? null, hand: state.hands[playerId] ?? [], score: totalScoreFor(playerId), chronicleBonus: bonusFor(playerId) },
-    opponent: opponentId ? { id: opponentId, name: state.playerNames[opponentId], avatarData: chronicles.find((profile) => profile.playerId === opponentId)?.avatarData ?? null, cardCount: state.hands[opponentId]?.length ?? 0, score: totalScoreFor(opponentId), chronicleBonus: bonusFor(opponentId) } : null,
+    you: { id: playerId, name: state.playerNames[playerId], avatarData: chronicles.find((profile) => profile.playerId === playerId)?.avatarData ?? null, hand: state.hands[playerId] ?? [], score: totalScoreFor(playerId), chronicleBonus: 0 },
+    opponent: opponentId ? { id: opponentId, name: state.playerNames[opponentId], avatarData: chronicles.find((profile) => profile.playerId === opponentId)?.avatarData ?? null, cardCount: state.hands[opponentId]?.length ?? 0, score: totalScoreFor(opponentId), chronicleBonus: 0 } : null,
     stockCount: state.stock.length,
     currentTrick: state.currentTrick,
     leaderId: state.leaderId,
@@ -67,7 +67,9 @@ async function authenticated(request: Request) {
   if (!player) throw new Error("Your invitation is no longer valid.");
   const room = await roomByCode(new URL(request.url).searchParams.get("code")?.trim() ?? "");
   if (!room || room.id !== player.room_id) throw new Error("That room could not be found.");
-  return { player, room, state: JSON.parse(room.state) as GameState };
+  const state = JSON.parse(room.state) as GameState;
+  resumeCardPlay(state);
+  return { player, room, state };
 }
 
 async function archiveRoom(roomId: string, state: GameState) {
@@ -141,32 +143,13 @@ export async function POST(request: Request) {
       if (!message) return Response.json({ error: "Say the thing or let it stay a mystery." }, { status: 400 });
       await addMessage(room.id, player.id, message);
     } else if (action === "chronicle-answer") {
-      const questionId = Number(body.questionId);
-      if (!chronicleQuestionIds.has(questionId)) return Response.json({ error: "That page is not part of this Chronicle." }, { status: 400 });
-      const answer = String(body.answer ?? "").trim().slice(0, 4000);
-      if (!answer) return Response.json({ error: "Write something before sealing the page." }, { status: 400 });
-      const award = await saveChronicleAnswer(room.id, player.id, questionId, answer);
-      chronicleAwarded = award.awardedNow;
+      return Response.json({ error: "Matches are now card-only. Existing Chronicle entries remain in the archive." }, { status: 400 });
     } else if (action === "avatar") {
       const avatarData = String(body.avatarData ?? "");
       if (!/^data:image\/(?:jpeg|png|webp);base64,/i.test(avatarData) || avatarData.length > 350000) return Response.json({ error: "Choose a smaller JPG, PNG, or WebP portrait." }, { status: 400 });
       await savePlayerAvatar(player.id, avatarData);
-    } else if (action === "kintsugi-fragment") {
-      if (player.seat !== 0) throw new Error("Only Sky can name these fragments.");
-      const players = await playersForRoom(room.id); const subject = players.find((entry) => entry.seat === 1);
-      const questionId = Number(body.questionId); const word = String(body.word ?? "").trim().slice(0, 28);
-      if (!subject || !chronicleQuestionIds.has(questionId)) throw new Error("That Chronicle page could not be found.");
-      if (!word || /\s/.test(word)) return Response.json({ error: "Each fragment must contain exactly one word." }, { status: 400 });
-      await saveKintsugiFragment(room.id, subject.id, questionId, word);
-    } else if (action === "kintsugi-portrait") {
-      if (player.seat !== 0) throw new Error("Only Sky can write this legend.");
-      const players = await playersForRoom(room.id); const subject = players.find((entry) => entry.seat === 1);
-      if (!subject) throw new Error("There is no Chronicle to write yet.");
-      const portrait = String(body.portrait ?? "").trim().slice(0, 12000); const seal = body.seal === true;
-      const chronicles = await chroniclesForRoom(room.id); const subjectChronicle = chronicles.find((entry) => entry.playerId === subject.id);
-      if (!portrait) return Response.json({ error: "Write their legend before sealing it." }, { status: 400 });
-      if (seal && Object.keys(subjectChronicle?.answers ?? {}).length < chronicleQuestionIds.size) return Response.json({ error: "Their legend stays locked until every Chronicle question is answered." }, { status: 400 });
-      await saveKintsugiPortrait(room.id, subject.id, player.id, portrait, seal);
+    } else if (action === "kintsugi-fragment" || action === "kintsugi-portrait") {
+      return Response.json({ error: "Matches are now card-only." }, { status: 400 });
     } else if (action === "leave") {
       leaveMatch(state, player.id);
       await saveState(room.id, state);

@@ -137,7 +137,16 @@ function trickWinner(trick: PlayedCard[]) {
   return first.card.rank >= second.card.rank ? first.playerId : second.playerId;
 }
 
+export function resumeCardPlay(state: GameState) {
+  const wasPaused = state.intermissionOpen || !!state.intermissionReady?.length;
+  state.intermissionOpen = false;
+  state.intermissionReady = [];
+  if (state.phase === "playing" && !state.turnId && state.leaderId) state.turnId = state.leaderId;
+  if (wasPaused && state.phase === "playing" && state.leaderId) state.lastMessage = `${state.playerNames[state.leaderId]} leads the next trick.`;
+}
+
 export function playCard(state: GameState, playerId: string, cardId: string) {
+  resumeCardPlay(state);
   if (state.matchExit) throw new Error("This table is no longer accepting cards.");
   if (state.phase !== "playing") throw new Error("This match is not accepting cards right now.");
   if (state.turnId !== playerId) throw new Error("It is not your turn yet.");
@@ -167,9 +176,8 @@ export function playCard(state: GameState, playerId: string, cardId: string) {
     if (firstDraw) state.hands[winnerId].push(firstDraw);
     if (secondDraw) state.hands[loserId].push(secondDraw);
   }
-  const questionDue = state.trickNumber % 3 === 0;
-if (questionDue) state.promptIndex += 1;
-state.intermissionOpen = questionDue;
+
+  state.intermissionOpen = false;
   state.intermissionReady = [];
   state.trickNumber += 1;
   if (!state.hands[winnerId].length && !state.hands[loserId].length) {
@@ -181,7 +189,7 @@ state.intermissionOpen = questionDue;
     state.lastMessage = state.winnerId ? `${state.playerNames[state.winnerId]} wins the cards. Both of you leave with what was revealed.` : "The cards call it even. The night does not.";
   } else {
     state.leaderId = winnerId;
-    state.turnId = questionDue ? null : winnerId;
+    state.turnId = winnerId;
   }
 }
 
@@ -212,17 +220,8 @@ export function closeMatch(state: GameState) {
   state.lastMessage = "The table is closed until next time. Your chat is still here.";
 }
 
-export function readyFromIntermission(state: GameState, playerId: string) {
-  if (!state.intermissionOpen) return;
-  state.intermissionReady = Array.from(new Set([...(state.intermissionReady ?? []), playerId]));
-  if (state.intermissionReady.length >= state.playerIds.length) {
-    state.intermissionOpen = false;
-    state.intermissionReady = [];
-    if (state.phase === "playing") state.turnId = state.leaderId;
-    state.lastMessage = state.phase === "playing" ? `${state.playerNames[state.leaderId!]} leads the next trick.` : state.lastMessage;
-  } else {
-    state.lastMessage = `${state.playerNames[playerId]} is ready when you are.`;
-  }
+export function readyFromIntermission(state: GameState, _playerId: string) {
+  resumeCardPlay(state);
 }
 
 export function scoreCards(cards: GameCard[] = []) {

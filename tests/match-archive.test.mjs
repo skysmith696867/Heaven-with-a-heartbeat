@@ -85,3 +85,20 @@ test("a past room remains an archive while the player starts a new active room",
   assert.deepEqual(archive.messages, ["old tide"]);
   assert.notEqual(activeSession.code, archive.code);
 });
+test("complete games advance every trick without a single question gate", () => {
+  const state=game.initialState("host","Sky");game.beginGame(state,"guest","Moon");
+  let turns=0;
+  while(state.phase==="playing"){
+    assert.ok(state.turnId,"every live trick must have an active player");
+    assert.equal(state.intermissionOpen,false);
+    const id=state.turnId,hand=state.hands[id],card=hand.find(c=>game.isLegalPlay(hand,c,state.currentTrick));
+    assert.ok(card);game.playCard(state,id,card.id);turns++;
+    assert.ok(turns<200,"game should finish");
+  }
+  assert.equal(state.phase,"finished");assert.equal(state.promptIndex,0);assert.equal(state.intermissionOpen,false);assert.ok(turns>50);
+});
+test("existing paused match resumes directly without answering a question",()=>{
+ const state=game.initialState("host","Sky");game.beginGame(state,"guest","Moon");
+ state.intermissionOpen=true;state.intermissionReady=["guest"];state.turnId=null;state.leaderId="host";
+ game.resumeCardPlay(state);assert.equal(state.turnId,"host");assert.equal(state.intermissionOpen,false);assert.deepEqual(state.intermissionReady,[]);
+});
